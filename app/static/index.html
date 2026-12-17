@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Enterprise AI Agent Platform</title>
+<style>
+  :root {
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --bg: #f5f6fa;
+    --surface: #ffffff;
+    --surface-2: #f0f2f7;
+    --border: #e3e6ee;
+    --text: #141821;
+    --muted: #697184;
+    --accent: #4f46e5;
+    --accent-soft: #eef0ff;
+    --accent-text: #ffffff;
+    --ok: #059669;
+    --ok-soft: #e7f8f1;
+    --err: #dc2626;
+    --err-soft: #fdecec;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
+    --radius: 14px;
+  }
+  :root[data-theme="dark"], :root[data-theme="auto"] { --_auto: 1; }
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme="auto"] {
+      --bg: #0b0d12; --surface: #13161d; --surface-2: #1a1e27; --border: #232836;
+      --text: #e8eaf0; --muted: #8b93a7; --accent: #7c74ff; --accent-soft: #1f1d3d;
+      --ok: #34d399; --ok-soft: #10261f; --err: #f87171; --err-soft: #2a1717;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b0d12; --surface: #13161d; --surface-2: #1a1e27; --border: #232836;
+    --text: #e8eaf0; --muted: #8b93a7; --accent: #7c74ff; --accent-soft: #1f1d3d;
+    --ok: #34d399; --ok-soft: #10261f; --err: #f87171; --err-soft: #2a1717;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14.5px/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+
+  /* Top bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 14px 28px; background: color-mix(in srgb, var(--surface) 85%, transparent);
+    backdrop-filter: blur(12px); border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #4f46e5, #06b6d4); color: #fff; font-weight: 700;
+  }
+  .brand h1 { font-size: 15px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
+  .brand small { display: block; color: var(--muted); font-size: 12px; }
+  .spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
+    background: var(--surface-2); color: var(--muted); font-size: 12.5px; border: 1px solid var(--border);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.ok .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .pill.bad .dot { background: var(--err); box-shadow: 0 0 0 3px var(--err-soft); }
+  .icon-btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 10px; padding: 6px 10px; cursor: pointer; font: inherit; font-size: 13px;
+  }
+  .icon-btn:hover { border-color: var(--accent); }
+
+  /* Layout */
+  .layout {
+    display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px;
+    max-width: 1280px; margin: 0 auto; padding: 24px 28px 48px;
+  }
+  @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px;
+  }
+  .card + .card { margin-top: 16px; }
+  .card h2 {
+    margin: 0 0 12px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--muted); font-weight: 650;
+  }
+
+  label.field { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; font-weight: 550; }
+  input, textarea {
+    width: 100%; font: inherit; color: var(--text); background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  textarea { min-height: 110px; resize: vertical; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12.5px; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: 0; border-radius: 10px; padding: 10px 18px; font: inherit; font-weight: 600;
+    background: var(--accent); color: var(--accent-text); cursor: pointer;
+    transition: transform .05s, opacity .15s;
+  }
+  .btn:hover { opacity: .92; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .kbd { font: 12px var(--mono); color: var(--muted); }
+
+  .history { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .history button {
+    width: 100%; text-align: left; border: 1px solid transparent; background: none; color: var(--text);
+    padding: 8px 10px; border-radius: 10px; font: inherit; font-size: 13px; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .history button:hover { background: var(--surface-2); border-color: var(--border); }
+  .empty-note { color: var(--muted); font-size: 13px; margin: 0; }
+
+  /* Results */
+  .results-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .results-head h2 { margin: 0; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--text); }
+  .badge {
+    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .agent-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 16px 18px; }
+  .agent-card + .agent-card { margin-top: 12px; }
+  .agent-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .agent-name { display: flex; align-items: center; gap: 10px; font-weight: 650; }
+  .agent-icon {
+    width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+    background: var(--accent-soft); color: var(--accent); font-size: 14px;
+  }
+  .answer {
+    white-space: pre-wrap; word-break: break-word; margin: 0; font: inherit;
+    background: var(--surface-2); border-radius: 10px; padding: 12px 14px; border: 1px solid var(--border);
+  }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 12.5px; user-select: none; }
+  .trace { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .trace li {
+    font: 12px/1.45 var(--mono); background: var(--surface-2); border-radius: 8px;
+    padding: 7px 10px; color: var(--muted); word-break: break-all;
+  }
+  .trace li b { color: var(--accent); font-weight: 600; }
+  .ghost { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 12.5px; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-family: inherit; }
+  .ghost:hover { border-color: var(--accent); }
+
+  /* States */
+  .alert {
+    display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px;
+    background: var(--err-soft); color: var(--err); border: 1px solid color-mix(in srgb, var(--err) 30%, transparent);
+    font-size: 13.5px;
+  }
+  .skeleton {
+    height: 14px; border-radius: 6px; margin: 8px 0;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 37%, var(--surface-2) 63%);
+    background-size: 400% 100%; animation: shimmer 1.4s ease infinite;
+  }
+  .skeleton.short { width: 40%; }
+  .skeleton.mid { width: 70%; }
+  @keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+  .fade-in { animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .placeholder { text-align: center; color: var(--muted); padding: 56px 20px; }
+  .placeholder .big { font-size: 40px; margin-bottom: 8px; }
+  .placeholder h3 { margin: 0 0 6px; color: var(--text); font-size: 16px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.27.0/lib/msal-browser.min.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">AI</div>
+    <div>
+      <h1>Enterprise AI Agent Platform</h1>
+      <small>Operations assistant</small>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <span class="pill" id="health"><span class="dot"></span><span id="health-text">Checking…</span></span>
+  <button class="icon-btn" id="theme" type="button" title="Toggle theme">Theme</button>
+</header>
+
+<div class="layout">
+  <aside>
+    <section class="card">
+      <h2>Access</h2>
+      <div id="key-group">
+        <label class="field" for="key">API key</label>
+        <input id="key" type="password" autocomplete="off" placeholder="dev-viewer-key">
+        <p class="hint">Held in memory only. Cleared when the page closes.</p>
+      </div>
+      <div id="entra-group" hidden>
+        <button class="btn" id="signin" type="button" style="width:100%">Sign in with Microsoft</button>
+        <p class="hint" id="account" hidden></p>
+        <button class="ghost" id="signout" type="button" hidden style="margin-top:10px">Sign out</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Try a question</h2>
+      <div class="chips">
+        <button class="chip" type="button" data-q="Why is DEV-101 failing?">Why is DEV-101 failing?</button>
+        <button class="chip" type="button" data-q="What is the status of ORD-2001?">Status of ORD-2001</button>
+        <button class="chip" type="button" data-q="List all devices">List all devices</button>
+        <button class="chip" type="button" data-q="What is wrong with DEV-201 and what should we do?">DEV-201 diagnosis</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Recent</h2>
+      <ul class="history" id="history"></ul>
+      <p class="empty-note" id="history-empty">Your questions will appear here.</p>
+    </section>
+  </aside>
+
+  <main>
+    <section class="card">
+      <h2>Question</h2>
+      <label class="field" for="question">Ask about devices, services or orders</label>
+      <textarea id="question" placeholder="Example: Why is DEV-101 failing, and what is the status of ORD-2001?"></textarea>
+      <div class="row">
+        <button class="btn" id="send" type="button">Ask agents</button>
+        <span class="kbd">Ctrl/⌘ + Enter</span>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:16px" id="results-card">
+      <div id="results"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  const AGENT_ICONS = { operations: "⚙", orders: "📦" };
+  const history = [];
+
+  // Theme: auto -> light -> dark
+  const themes = ["auto", "light", "dark"];
+  let themeIndex = 0;
+  $("theme").addEventListener("click", () => {
+    themeIndex = (themeIndex + 1) % themes.length;
+    root.dataset.theme = themes[themeIndex];
+    $("theme").textContent = "Theme: " + themes[themeIndex];
+  });
+
+  // Health indicator
+  async function checkHealth() {
+    const pill = $("health");
+    try {
+      const res = await fetch("/health", { cache: "no-store" });
+      const ok = res.ok;
+      pill.className = "pill " + (ok ? "ok" : "bad");
+      $("health-text").textContent = ok ? "API online" : "API error";
+    } catch {
+      pill.className = "pill bad";
+      $("health-text").textContent = "API offline";
+    }
+  }
+  checkHealth();
+  setInterval(checkHealth, 30000);
+
+  // Element builder that never uses innerHTML with user or server data
+  function el(tag, props = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else node.setAttribute(k, v);
+    }
+    for (const c of children) node.append(c);
+    return node;
+  }
+
+  function setResults(nodes) {
+    const box = $("results");
+    box.replaceChildren(...nodes);
+  }
+
+  function showPlaceholder() {
+    setResults([el("div", { class: "placeholder fade-in" }, [
+      el("div", { class: "big", text: "◎" }),
+      el("h3", { text: "Ask the platform anything operational" }),
+      el("p", { text: "Pick a suggestion on the left or type your own question." }),
+    ])]);
+  }
+
+  function showLoading() {
+    setResults([el("div", { class: "fade-in" }, [
+      el("div", { class: "skeleton mid" }),
+      el("div", { class: "skeleton" }),
+      el("div", { class: "skeleton short" }),
+    ])]);
+  }
+
+  function showError(message) {
+    setResults([el("div", { class: "alert fade-in", role: "alert" }, [
+      el("span", { text: "⚠" }),
+      el("span", { text: message }),
+    ])]);
+  }
+
+  function copyButton(text) {
+    const btn = el("button", { class: "ghost", type: "button", text: "Copy" });
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "Copied";
+        setTimeout(() => (btn.textContent = "Copy"), 1500);
+      } catch {
+        btn.textContent = "Failed";
+      }
+    });
+    return btn;
+  }
+
+  function renderResults(data) {
+    const head = el("div", { class: "results-head" }, [
+      el("h2", { text: "Agent response" }),
+      ...data.route.map((r) => el("span", { class: "badge", text: r })),
+    ]);
+    const cards = data.agents.map((agent) => {
+      const traceItems = agent.tool_trace.map((step) => {
+        const li = el("li");
+        li.append(el("b", { text: step.tool }), document.createTextNode(" " + JSON.stringify(step.arguments)));
+        return li;
+      });
+      const body = [
+        el("div", { class: "agent-head" }, [
+          el("div", { class: "agent-name" }, [
+            el("span", { class: "agent-icon", text: AGENT_ICONS[agent.agent] || "◆" }),
+            el("span", { text: agent.agent[0].toUpperCase() + agent.agent.slice(1) + " agent" }),
+          ]),
+          copyButton(agent.answer),
+        ]),
+        el("pre", { class: "answer", text: agent.answer }),
+      ];
+      if (traceItems.length) {
+        body.push(el("details", {}, [
+          el("summary", { text: `Tool calls (${traceItems.length})` }),
+          el("ul", { class: "trace" }, traceItems),
+        ]));
+      }
+      return el("article", { class: "agent-card fade-in" }, body);
+    });
+    setResults([head, ...cards]);
+  }
+
+  function pushHistory(question) {
+    history.unshift(question);
+    history.splice(5);
+    const list = $("history");
+    list.replaceChildren(...history.map((q) => {
+      const btn = el("button", { type: "button", title: q, text: q });
+      btn.addEventListener("click", () => { $("question").value = q; $("question").focus(); });
+      return el("li", {}, [btn]);
+    }));
+    $("history-empty").hidden = history.length > 0;
+  }
+
+  async function ask() {
+    const question = $("question").value.trim();
+    const authHeaders = await getAuthHeaders();
+    if (!authHeaders) return showError(authHint);
+    if (question.length < 3) return showError("Question must be at least 3 characters.");
+
+    const button = $("send");
+    button.disabled = true;
+    showLoading();
+    try {
+      const res = await fetch("/v1/agent/query", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify({ question }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        const reason = res.status === 401 ? "The API key was rejected." : (body.detail || "Unknown error.");
+        return showError(`Request failed (${res.status}). ${reason}`);
+      }
+      renderResults(await res.json());
+      pushHistory(question);
+    } catch (err) {
+      showError("Network error: " + err.message);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  // Authentication: API key (development) or Microsoft Entra ID (production)
+  let cfg = { authMode: "apikey" };
+  let msalApp = null;
+  let msalAccount = null;
+  let authHint = "Enter an API key in the Access panel first.";
+
+  async function initAuth() {
+    try {
+      cfg = await (await fetch("/config.json", { cache: "no-store" })).json();
+    } catch {
+      cfg = { authMode: "apikey" };
+    }
+    if (cfg.authMode !== "entra") return;
+
+    $("key-group").hidden = true;
+    $("entra-group").hidden = false;
+    authHint = "Sign in with your work account first.";
+    msalApp = new msal.PublicClientApplication({
+      auth: {
+        clientId: cfg.clientId,
+        authority: "https://login.microsoftonline.com/" + cfg.tenantId,
+        redirectUri: window.location.origin + "/",
+      },
+      cache: { cacheLocation: "sessionStorage" },
+    });
+    await msalApp.initialize();
+    const accounts = msalApp.getAllAccounts();
+    if (accounts.length) {
+      msalAccount = accounts[0];
+      showSignedIn();
+    }
+    $("signin").addEventListener("click", signIn);
+    $("signout").addEventListener("click", signOut);
+  }
+
+  function showSignedIn() {
+    $("signin").hidden = true;
+    $("account").hidden = false;
+    $("account").textContent = "Signed in as " + msalAccount.username;
+    $("signout").hidden = false;
+  }
+
+  async function signIn() {
+    try {
+      const result = await msalApp.loginPopup({ scopes: [cfg.scope] });
+      msalAccount = result.account;
+      showSignedIn();
+    } catch (err) {
+      showError("Sign-in failed: " + err.message);
+    }
+  }
+
+  async function signOut() {
+    await msalApp.logoutPopup({ account: msalAccount }).catch(() => {});
+    msalAccount = null;
+    $("signin").hidden = false;
+    $("account").hidden = true;
+    $("signout").hidden = true;
+  }
+
+  async function getAuthHeaders() {
+    if (cfg.authMode === "entra") {
+      if (!msalAccount) return null;
+      const request = { scopes: [cfg.scope], account: msalAccount };
+      try {
+        const token = await msalApp.acquireTokenSilent(request);
+        return { Authorization: "Bearer " + token.accessToken };
+      } catch {
+        const token = await msalApp.acquireTokenPopup(request);
+        return { Authorization: "Bearer " + token.accessToken };
+      }
+    }
+    const key = $("key").value.trim();
+    return key ? { "X-API-Key": key } : null;
+  }
+
+  $("send").addEventListener("click", ask);
+  $("question").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ask(); }
+  });
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      $("question").value = chip.dataset.q;
+      $("question").focus();
+    });
+  });
+
+  showPlaceholder();
+  initAuth();
+})();
+</script>
+</body>
+</html>

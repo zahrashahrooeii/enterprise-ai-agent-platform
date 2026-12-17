@@ -1,0 +1,56 @@
+name: deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  RESOURCE_GROUP: rg-enterprise-agent-platform
+  LOCATION: westeurope
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Ensure resource group
+        run: az group create --name "$RESOURCE_GROUP" --location "$LOCATION"
+
+      - name: Deploy infrastructure
+        run: |
+          az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name main \
+            --template-file infra/main.bicep \
+            --parameters entraTenantId="${{ secrets.ENTRA_TENANT_ID }}" \
+                         entraClientId="${{ secrets.ENTRA_CLIENT_ID }}" \
+                         apiKeys="${{ secrets.API_KEYS }}"
+
+      - name: Build image in ACR
+        run: |
+          ACR_NAME=$(az deployment group show -g "$RESOURCE_GROUP" -n main --query properties.outputs.acrName.value -o tsv)
+          az acr build --registry "$ACR_NAME" --image "api:${{ github.sha }}" .
+
+      - name: Deploy new image
+        run: |
+          LOGIN_SERVER=$(az deployment group show -g "$RESOURCE_GROUP" -n main --query properties.outputs.acrLoginServer.value -o tsv)
+          az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name main \
+            --template-file infra/main.bicep \
+            --parameters image="$LOGIN_SERVER/api:${{ github.sha }}" \
+                         entraTenantId="${{ secrets.ENTRA_TENANT_ID }}" \
+                         entraClientId="${{ secrets.ENTRA_CLIENT_ID }}" \
+                         apiKeys="${{ secrets.API_KEYS }}"
