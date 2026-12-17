@@ -8,7 +8,7 @@ Example question: "Why is DEV-101 failing, and what is the status of ORD-2001?"
 
 ```
 Client (dashboard / Copilot / MCP client)
-   -> FastAPI  /v1/agent/query   (API key auth, role from key)
+   -> FastAPI  /v1/agent/query   (API key or Entra ID auth, role-based)
    -> Orchestrator               (routes question to specialist agents)
         -> Operations agent      (devices, service logs, restart requests)
         -> Orders agent          (order status)
@@ -63,9 +63,9 @@ python -m app.mcp_server
 pytest -q
 ```
 
-## Roadmap
+## Documentation
 
-- Replace `services.py` with real connectors (Azure AI Foundry agent tools, plant control APIs, ERP).
-- Add authentication via Entra ID instead of static API keys.
-- Add a web dashboard and Microsoft Copilot integration.
-- Add OpenTelemetry tracing and CI/CD (GitHub Actions) with deployment to Azure Container Apps.
+- [Architecture](docs/architecture.md)
+- [Azure Deployment](docs/deployment.md)
+- [Integrations (Copilot Studio, AI Foundry, MCP)](docs/integrations.md)
+
